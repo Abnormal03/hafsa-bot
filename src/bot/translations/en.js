@@ -9,12 +9,12 @@ module.exports = {
     selectProgram: '📋 Please select a program to register for:',
     spotsLeft: (n) => `${n} spot${n === 1 ? '' : 's'} left`,
     spotsFull: '🔴 FULL',
-    spotsOpen: '🟢 Open',
+    spotsOpen: '',
     noPrograms: 'No programs are currently available. Please check back later.',
     programFull: '⛔ This program is currently full. Please check back later.',
     programUnavailable: '⛔ This program is not currently accepting registrations.',
     capacityHeader: (name) => `*${name}*`,
-    capacityRow: (label, status) => `• ${label} → ${status}`,
+    capacityRow: (label, status) => `• ${label} ${status}`,
 
     // Parent info
     enterFatherName: "👨 Please enter the father's full name:",
@@ -104,4 +104,9 @@ module.exports = {
         `💰 Fee: *${fee} ETB* per participant`,
     btnContinueToRegister: '✅ Continue to Register',
     btnBackToPrograms: '🔙 Back to Programs',
+
+    registrationAccepted: (id) =>
+        `✅ *Great news!*\n\nYour registration (ID: *${id}*) has been *accepted*.\n\nWelcome to Hafsa Madrassa! We will be in touch with further details.`,
+    registrationRejected: (id) =>
+        `❌ *Registration Update*\n\nUnfortunately your registration (ID: *${id}*) has been *rejected*.\n\nThis may be due to payment issues. Please contact us for more information.`,
 };

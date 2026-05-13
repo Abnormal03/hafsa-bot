@@ -73,6 +73,23 @@ async function incrementCapacity(groupId) {
     return result.rows[0];
 }
 
+
+/**
+ * Update payment and registration status for an existing registration.
+ * Typically called by admin to approve/reject registrations.
+ */
+async function updateRegistrationStatus(id, paymentStatus, registrationStatus) {
+    const result = await pool.query(
+        `UPDATE registrations
+     SET payment_status = $1, registration_status = $2
+     WHERE id = $3
+     RETURNING *`,
+        [paymentStatus, registrationStatus, id]
+    );
+    return result.rows[0] || null;
+}
+
+
 /**
  * Close a capacity group (mark inactive) when it's full.
  * Only closes if auto_close_when_full is true.
@@ -164,4 +181,5 @@ module.exports = {
     getActiveBanks,
     getBankById,
     saveRegistration,
+    updateRegistrationStatus
 };

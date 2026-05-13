@@ -9,12 +9,12 @@ module.exports = {
     selectProgram: '📋 الرجاء اختيار البرنامج للتسجيل:',
     spotsLeft: (n) => `${n} مقعد متبقي`,
     spotsFull: '🔴 ممتلئ',
-    spotsOpen: '🟢 متاح',
+    spotsOpen: '',
     noPrograms: 'لا توجد برامج متاحة حالياً. يرجى المحاولة لاحقاً.',
     programFull: '⛔ هذا البرنامج ممتلئ حالياً. يرجى المحاولة لاحقاً.',
     programUnavailable: '⛔ هذا البرنامج لا يقبل التسجيل حالياً.',
     capacityHeader: (name) => `*${name}*`,
-    capacityRow: (label, status) => `• ${label} → ${status}`,
+    capacityRow: (label, status) => `• ${label} ${status}`,
 
     // Parent info
     enterFatherName: '👨 الرجاء إدخال الاسم الكامل للأب:',
@@ -94,4 +94,9 @@ module.exports = {
         `💰 الرسوم: *${fee} ريال* لكل مشارك`,
     btnContinueToRegister: '✅ متابعة للتسجيل',
     btnBackToPrograms: '🔙 العودة إلى البرامج',
+
+    registrationAccepted: (id) =>
+        `✅ *أخبار رائعة!*\n\nتم *قبول* تسجيلك (المعرف: *${id}*).\n\nأهلاً بك في مدرسة حفصة! سنتواصل معك قريباً بمزيد من التفاصيل.`,
+    registrationRejected: (id) =>
+        `❌ *تحديث التسجيل*\n\nللأسف تم *رفض* تسجيلك (المعرف: *${id}*).\n\nقد يكون ذلك بسبب مشكلة في الدفع. يرجى التواصل معنا للمزيد من المعلومات.`,
 };

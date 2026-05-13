@@ -9,12 +9,12 @@ module.exports = {
     selectProgram: '📋 እባክዎ ለመመዝገብ ፕሮግራም ይምረጡ:',
     spotsLeft: (n) => `${n} ቦታ ቀርቷል`,
     spotsFull: '🔴 ሞልቷል',
-    spotsOpen: '🟢 ክፍት',
+    spotsOpen: '',
     noPrograms: 'በአሁኑ ጊዜ ምንም ፕሮግራም አልተገኘም። እባክዎ ቆየት ብለው ይሞክሩ።',
     programFull: '⛔ ይህ ፕሮግራም በአሁኑ ጊዜ ሞልቷል። እባክዎ ቆየት ብለው ይሞክሩ።',
     programUnavailable: '⛔ ይህ ፕሮግራም በአሁኑ ጊዜ ምዝገባ አይቀበልም።',
     capacityHeader: (name) => `*${name}*`,
-    capacityRow: (label, status) => `• ${label} → ${status}`,
+    capacityRow: (label, status) => `• ${label} ${status}`,
 
     // Parent info
     enterFatherName: '👨 እባክዎ የአባቱን ሙሉ ስም ያስገቡ:',
@@ -92,6 +92,11 @@ module.exports = {
         `📚 *${name}*\n\n` +
         `${description}\n\n` +
         `💰 ክፍያ: *${fee} ብር* በእያንዳንዱ ተሳታፊ`,
-    btnContinueToRegister: '✅ ወደ ምዝገባ ቀጥል',
+    btnContinueToRegister: '✅ ተቀብያለሁ፣ ቀጥል',
     btnBackToPrograms: '🔙 ወደ ፕሮግራሞች ተመለስ',
+
+    registrationAccepted: (id) =>
+        `✅ *ምዝገባው ተሳክቷል!*\n\nምዝገባዎ (መለያ: *${id}*) *ተቀብሏል*።\n\nወደ ሀፍሳ መድረሳ እንኳን ደህና መጡ! ተጨማሪ መረጃ እንሰጥዎታለን።`,
+    registrationRejected: (id) =>
+        `❌ *ምዝገባው አልተሳካም*\n\ምዝገባዎ (መለያ: *${id}*) *አልተቀበለም*።\n\nይህ በክፍያ ምክንያት ሊሆን ይችላል። ለበለጠ መረጃ እባክዎ ያግኙን።`,
 };

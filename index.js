@@ -15,6 +15,9 @@ const { mainMenuKeyboard, removeKeyboard } = require('./src/bot/keyboards/mainMe
 const { programConfirmKeyboard } = require('./src/bot/keyboards/programConfirmKeyboard');
 const { localise } = require('./src/utils/localise');
 
+const { updateRegistrationStatus } = require('./src/db/queries');
+const pool = require('./src/db/pool');
+
 if (!process.env.BOT_TOKEN) throw new Error('BOT_TOKEN is not set');
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
 
@@ -135,6 +138,55 @@ bot.hears(/Programs|ፕሮግራሞች|البرامج/, async (ctx) => {
     await showProgramList(ctx);
 });
 
+// Admin accepts registration
+bot.action(/^admin_accept_(\d+)$/, async (ctx) => {
+    const registrationId = parseInt(ctx.match[1]);
+
+    try {
+        await updateRegistrationStatus(registrationId, 'Approved', 'Confirmed');
+
+        // Update the message to show the decision was made
+        await ctx.editMessageText(
+            `✅ *Registration #${registrationId} — ACCEPTED*\n\n` +
+            `Approved by: ${ctx.from.first_name || 'Admin'}\n` +
+            `Time: ${new Date().toLocaleString('en-ET', { timeZone: 'Africa/Addis_Ababa' })}`,
+            { parse_mode: 'Markdown' }
+        );
+
+        // Notify the parent
+        await notifyParent(ctx, registrationId, 'accepted');
+        await ctx.answerCbQuery('✅ Accepted');
+
+    } catch (err) {
+        console.error('Error accepting registration:', err);
+        await ctx.answerCbQuery('❌ Error — check logs').catch(() => { });
+    }
+});
+
+// Admin rejects registration
+bot.action(/^admin_reject_(\d+)$/, async (ctx) => {
+    const registrationId = parseInt(ctx.match[1]);
+
+    try {
+        await updateRegistrationStatus(registrationId, 'Rejected', 'Cancelled');
+
+        await ctx.editMessageText(
+            `❌ *Registration #${registrationId} — REJECTED*\n\n` +
+            `Rejected by: ${ctx.from.first_name || 'Admin'}\n` +
+            `Time: ${new Date().toLocaleString('en-ET', { timeZone: 'Africa/Addis_Ababa' })}`,
+            { parse_mode: 'Markdown' }
+        );
+
+        // Notify the parent
+        await notifyParent(ctx, registrationId, 'rejected');
+        await ctx.answerCbQuery('❌ Rejected');
+
+    } catch (err) {
+        console.error('Error rejecting registration:', err);
+        await ctx.answerCbQuery('❌ Error — check logs').catch(() => { });
+    }
+});
+
 bot.hears(/Cancel|አቋርጥ|يلغي/, async (ctx) => {
     const lang = ctx.session?.lang || 'en';
 
@@ -157,6 +209,33 @@ bot.on('text', async (ctx) => {
     const lang = ctx.session?.lang || 'en';
     await ctx.reply(t(lang, 'unknownCommand'));
 });
+
+
+async function notifyParent(ctx, registrationId, decision) {
+    try {
+        // Fetch the registration to get telegram_id and language
+        const result = await pool.query(
+            `SELECT telegram_id, language FROM registrations WHERE id = $1`,
+            [registrationId]
+        );
+
+        const registration = result.rows[0];
+        if (!registration) return;
+
+        const lang = registration.language || 'en';
+        const message = decision === 'accepted'
+            ? t(lang, 'registrationAccepted', registrationId)
+            : t(lang, 'registrationRejected', registrationId);
+
+        await ctx.telegram.sendMessage(registration.telegram_id, message, {
+            parse_mode: 'Markdown',
+        });
+
+    } catch (err) {
+        // Don't crash if parent notification fails — log and move on
+        console.error(`Failed to notify parent for registration ${registrationId}:`, err.message);
+    }
+}
 
 
 bot.catch((err, ctx) => {
