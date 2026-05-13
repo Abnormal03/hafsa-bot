@@ -156,7 +156,7 @@ const registrationScene = new Scenes.WizardScene(
 
         // New:
         if (!group) {
-            const age = calculateAge(current.dob);
+            const age = current.age;
             await ctx.reply(t(lang, 'noCapacityGroup'));
             await ctx.reply(t(lang, 'noCapacityGroupHint', age, gender));
             setState(ctx, { current: {} });
