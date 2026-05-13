@@ -1,0 +1,167 @@
+const pool = require('./pool');
+
+// ─── Programs ────────────────────────────────────────────────────────────────
+
+/**
+ * Get all programs that are currently accepting registrations.
+ */
+async function getActivePrograms() {
+    const result = await pool.query(
+        `SELECT * FROM programs
+     WHERE accepting_registrations = TRUE
+     ORDER BY name`
+    );
+    return result.rows;
+}
+
+/**
+ * Get a single program by its slug.
+ */
+async function getProgramBySlug(slug) {
+    const result = await pool.query(
+        `SELECT * FROM programs WHERE slug = $1`,
+        [slug]
+    );
+    return result.rows[0] || null;
+}
+
+// ─── Capacity Groups ──────────────────────────────────────────────────────────
+
+/**
+ * Get all capacity groups for a program, active ones only.
+ */
+async function getCapacityGroups(programSlug) {
+    const result = await pool.query(
+        `SELECT * FROM program_capacity_groups
+     WHERE program_slug = $1 AND is_active = TRUE
+     ORDER BY min_age, gender`,
+        [programSlug]
+    );
+    return result.rows;
+}
+
+/**
+ * Find the capacity group that matches a participant's program, age, and gender.
+ * Gender 'Any' groups accept all genders.
+ */
+async function findCapacityGroup(programSlug, age, gender) {
+    const result = await pool.query(
+        `SELECT * FROM program_capacity_groups
+     WHERE program_slug = $1
+       AND is_active = TRUE
+       AND min_age <= $2
+       AND max_age >= $2
+       AND (gender = $3 OR gender = 'Any')
+     LIMIT 1`,
+        [programSlug, age, gender]
+    );
+    return result.rows[0] || null;
+}
+
+/**
+ * Increment current_students for a capacity group by 1.
+ * Returns the updated row so we can check if it's now full.
+ */
+async function incrementCapacity(groupId) {
+    const result = await pool.query(
+        `UPDATE program_capacity_groups
+     SET current_students = current_students + 1
+     WHERE id = $1
+     RETURNING *`,
+        [groupId]
+    );
+    return result.rows[0];
+}
+
+/**
+ * Close a capacity group (mark inactive) when it's full.
+ * Only closes if auto_close_when_full is true.
+ */
+async function closeCapacityGroupIfFull(groupId) {
+    await pool.query(
+        `UPDATE program_capacity_groups
+     SET is_active = FALSE
+     WHERE id = $1
+       AND auto_close_when_full = TRUE
+       AND current_students >= max_students`,
+        [groupId]
+    );
+}
+
+// ─── Bank Accounts ────────────────────────────────────────────────────────────
+
+/**
+ * Get all active bank accounts for payment selection.
+ */
+async function getActiveBanks() {
+    const result = await pool.query(
+        `SELECT * FROM bank_accounts WHERE is_active = TRUE ORDER BY bank_name`
+    );
+    return result.rows;
+}
+
+/**
+ * Get a single bank account by ID.
+ */
+async function getBankById(id) {
+    const result = await pool.query(
+        `SELECT * FROM bank_accounts WHERE id = $1`,
+        [id]
+    );
+    return result.rows[0] || null;
+}
+
+// ─── Registrations ────────────────────────────────────────────────────────────
+
+/**
+ * Save a completed registration to the database.
+ * participants and parent_info are stored as JSONB.
+ */
+async function saveRegistration({
+    telegramId,
+    language,
+    programSlug,
+    participants,
+    parentInfo,
+    selectedBankId,
+    totalAmount,
+    paymentMethod,
+    paymentReference,
+    paymentReceiptFileId,
+    paymentNotes,
+}) {
+    const result = await pool.query(
+        `INSERT INTO registrations (
+       telegram_id, language, program_slug, participants, parent_info,
+       selected_bank_id, total_amount, payment_method, payment_reference,
+       payment_receipt_file_id, payment_notes
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+     RETURNING id, created_at`,
+        [
+            telegramId,
+            language,
+            programSlug,
+            JSON.stringify(participants),
+            parentInfo ? JSON.stringify(parentInfo) : null,
+            selectedBankId,
+            totalAmount,
+            paymentMethod,
+            paymentReference || null,
+            paymentReceiptFileId || null,
+            paymentNotes || null,
+        ]
+    );
+    return result.rows[0]; // { id, created_at }
+}
+
+module.exports = {
+    getActivePrograms,
+    getProgramBySlug,
+    getCapacityGroups,
+    findCapacityGroup,
+    incrementCapacity,
+    closeCapacityGroupIfFull,
+    getActiveBanks,
+    getBankById,
+    saveRegistration,
+};
