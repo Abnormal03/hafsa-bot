@@ -109,4 +109,31 @@ module.exports = {
         `✅ *Great news!*\n\nYour registration (ID: *${id}*) has been *accepted*.\n\nWelcome to Hafsa Madrassa! We will be in touch with further details.`,
     registrationRejected: (id) =>
         `❌ *Registration Update*\n\nUnfortunately your registration (ID: *${id}*) has been *rejected*.\n\nThis may be due to payment issues. Please contact us for more information.`,
+
+
+    // Returning student detection
+    isNewOrReturning: (name) => `Is *${name}* a new or returning student?`,
+    btnConfirmReturning: '✅ Yes, returning student',
+    btnConfirmNew: '🆕 No, this is a new student',
+
+    // Fee interval label
+    feeIntervalMonthly: 'monthly fee',
+    feeIntervalOneTime: 'program fee',
+
+    // Fee breakdown per participant
+    participantFeeNew: (name, regFee, programFee, interval, total) =>
+        `📊 *${name}* — 🆕 New Student\n` +
+        `  • Registration fee: ${regFee} ETB\n` +
+        `  • ${interval}: ${programFee} ETB\n` +
+        `  • Subtotal: *${total} ETB*`,
+
+    participantFeeReturning: (name, programFee, interval) =>
+        `📊 *${name}* — 🔄 Returning Student\n` +
+        `  • ${interval}: *${programFee} ETB*`,
+
+    participantFeeStandard: (name, programFee, interval) =>
+        `📊 *${name}*\n` +
+        `  • ${interval}: *${programFee} ETB*`,
+
+    totalAmount: (total) => `\n💵 *Total due: ${total} ETB*`,
 };

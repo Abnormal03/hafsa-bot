@@ -99,4 +99,29 @@ module.exports = {
         `✅ *ምዝገባው ተሳክቷል!*\n\nምዝገባዎ (መለያ: *${id}*) *ተቀብሏል*።\n\nወደ ሀፍሳ መድረሳ እንኳን ደህና መጡ! ተጨማሪ መረጃ እንሰጥዎታለን።`,
     registrationRejected: (id) =>
         `❌ *ምዝገባው አልተሳካም*\n\ምዝገባዎ (መለያ: *${id}*) *አልተቀበለም*።\n\nይህ በክፍያ ምክንያት ሊሆን ይችላል። ለበለጠ መረጃ እባክዎ ያግኙን።`,
+
+
+    isNewOrReturning: (name) =>
+        +        `${name} - ከዚህ በፊት ተሳትፎ ያካል?`,
+    btnConfirmReturning: '✅ አዎ',
+    btnConfirmNew: '🆕 አይ፣ አዲስ ተማሪ ነው/ናት',
+
+    feeIntervalMonthly: 'ወርሃዊ ክፍያ',
+    feeIntervalOneTime: 'የፕሮግራም ክፍያ',
+
+    participantFeeNew: (name, regFee, programFee, interval, total) =>
+        `📊 *${name}* — 🆕 አዲስ ተማሪ\n` +
+        `  • የምዝገባ ክፍያ: ${regFee} ብር\n` +
+        `  • ${interval}: ${programFee} ብር\n` +
+        `  • ድምር: *${total} ብር*`,
+
+    participantFeeReturning: (name, programFee, interval) =>
+        `📊 *${name}* — 🔄 ተመላሽ ተማሪ\n` +
+        `  • ${interval}: *${programFee} ብር*`,
+
+    participantFeeStandard: (name, programFee, interval) =>
+        `📊 *${name}*\n` +
+        `  • ${interval}: *${programFee} ብር*`,
+
+    totalAmount: (total) => `\n💵 *ጠቅላላ: ${total} ብር*`,
 };

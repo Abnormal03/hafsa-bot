@@ -99,4 +99,29 @@ module.exports = {
         `✅ *أخبار رائعة!*\n\nتم *قبول* تسجيلك (المعرف: *${id}*).\n\nأهلاً بك في مدرسة حفصة! سنتواصل معك قريباً بمزيد من التفاصيل.`,
     registrationRejected: (id) =>
         `❌ *تحديث التسجيل*\n\nللأسف تم *رفض* تسجيلك (المعرف: *${id}*).\n\nقد يكون ذلك بسبب مشكلة في الدفع. يرجى التواصل معنا للمزيد من المعلومات.`,
+
+
+    isNewOrReturning: (name) =>
+        +        `هل *${name}* طالب جديد أم عائد؟`,
+    btnConfirmReturning: '✅ نعم، طالب عائد',
+    btnConfirmNew: '🆕 لا، هذا طالب جديد',
+
+    feeIntervalMonthly: 'الرسوم الشهرية',
+    feeIntervalOneTime: 'رسوم البرنامج',
+
+    participantFeeNew: (name, regFee, programFee, interval, total) =>
+        `📊 *${name}* — 🆕 طالب جديد\n` +
+        `  • رسوم التسجيل: ${regFee} ريال\n` +
+        `  • ${interval}: ${programFee} ريال\n` +
+        `  • المجموع الفرعي: *${total} ريال*`,
+
+    participantFeeReturning: (name, programFee, interval) =>
+        `📊 *${name}* — 🔄 طالب عائد\n` +
+        `  • ${interval}: *${programFee} ريال*`,
+
+    participantFeeStandard: (name, programFee, interval) =>
+        `📊 *${name}*\n` +
+        `  • ${interval}: *${programFee} ريال*`,
+
+    totalAmount: (total) => `\n💵 *المبلغ الإجمالي: ${total} ريال*`,
 };

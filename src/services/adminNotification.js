@@ -19,7 +19,8 @@ function buildAdminMessage({ registration, program, participants, parentInfo, ba
 
     msg += `👥 *Participants (${participants.length}):*\n`;
     participants.forEach((p, i) => {
-        msg += `  ${i + 1}. ${p.name} | Age: ${p.age} | Gender: ${p.gender}`;
+        const studentType = p.isNew ? '🆕 New' : '🔄 Returning';
+        msg += `  ${i + 1}. ${p.name} | Age: ${p.age} | Gender: ${p.gender} | ${studentType}`;
         if (p.schoolGrade) msg += ` | Grade: ${p.schoolGrade}`;
         msg += `\n`;
     });

@@ -11,6 +11,8 @@ const { mainMenuKeyboard } = require('../keyboards/mainMenuKeyboard');
 // to notify the admins...
 const { notifyAdmins } = require('../../services/adminNotification');
 
+const { buildFeeSummary } = require('../../utils/feeCalculator');
+
 function getState(ctx) {
     return ctx.session.pay || {};
 }
@@ -27,22 +29,19 @@ const paymentScene = new Scenes.WizardScene(
         const lang = ctx.session.lang || 'en';
         const { program, participants } = ctx.session.registrationData;
 
-        const total = participants.length * Number(program.fee);
+        const { summaryLines, grandTotal } = buildFeeSummary(participants, program, lang, t);
 
-        // Initialise payment session state
-        ctx.session.pay = { lang, total };
+        ctx.session.pay = { lang, total: grandTotal };
 
-        // Show fee breakdown
-        await ctx.reply(
-            t(lang, 'feeSummary', participants.length, program.fee, total),
-            { parse_mode: 'Markdown' }
-        );
+        const summaryText =
+            summaryLines.join('\n\n') + '\n' + t(lang, 'totalAmount', grandTotal);
 
-        // Fetch and display bank options
+        await ctx.reply(summaryText, { parse_mode: 'Markdown' });
+
         const banks = await getActiveBanks();
         await ctx.reply(t(lang, 'selectBank'), bankKeyboard(banks, lang));
 
-        return ctx.wizard.next(); // → Step 1
+        return ctx.wizard.next();
     },
 
     // ─── Step 1 — Receive bank selection ──────────────────────────────────────

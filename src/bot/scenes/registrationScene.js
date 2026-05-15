@@ -2,18 +2,18 @@ const { Scenes } = require('telegraf');
 const { t } = require('../translations');
 const { genderKeyboard } = require('../keyboards/genderKeyboard');
 const { addParticipantKeyboard } = require('../keyboards/addParticipantKeyboard');
-const { findCapacityGroup } = require('../../db/queries');
 const { isValidPhone, isValidAge } = require('../../utils/validators');
 const { localise } = require('../../utils/localise');
-
 const { removeKeyboard, mainMenuKeyboard } = require('../keyboards/mainMenuKeyboard');
+const { returningConfirmKeyboard } = require('../keyboards/returningConfirmKeyboard');
+const { calculateParticipantFee } = require('../../utils/feeCalculator');
 
-// Helper — read registration state from session (reliable across all steps)
+const { findCapacityGroup } = require('../../db/queries');
+
 function getState(ctx) {
     return ctx.session.reg;
 }
 
-// Helper — update registration state
 function setState(ctx, updates) {
     ctx.session.reg = { ...ctx.session.reg, ...updates };
 }
@@ -21,33 +21,28 @@ function setState(ctx, updates) {
 const registrationScene = new Scenes.WizardScene(
     'registration',
 
-    // ─── Step 0 — Initialise, ask father name or skip ─────────────────────────
+    // ─── Step 0 — Initialise ──────────────────────────────────────────────────
     async (ctx) => {
         const lang = ctx.session.lang || 'en';
         const program = ctx.session.selectedProgram;
 
-        // Hide the persistent keyboard during registration flow
-        await ctx.reply(
-            localise(program, 'name', lang),
-            removeKeyboard()
-        );
+        await ctx.reply(localise(program, 'name', lang), removeKeyboard());
 
-        // Bootstrap session state for this registration
         ctx.session.reg = {
             lang,
             program,
             parentInfo: null,
             participants: [],
-            current: {}, // scratch pad for the participant being collected
+            current: {},
         };
 
         if (program.needs_parent_info) {
             await ctx.reply(t(lang, 'enterFatherName'));
-            return ctx.wizard.next();
+            return ctx.wizard.next(); // → Step 1
         } else {
             await ctx.reply(t(lang, 'participantHeader', 1), { parse_mode: 'Markdown' });
             await ctx.reply(t(lang, 'enterFullName'));
-            return ctx.wizard.selectStep(5);
+            return ctx.wizard.selectStep(5); // → Step 5
         }
     },
 
@@ -86,7 +81,6 @@ const registrationScene = new Scenes.WizardScene(
     },
 
     // ─── Step 4 — Mother phone + begin participant ────────────────────────────
-    // Step 4 — Mother phone + begin participant (only reached via parent info path)
     async (ctx) => {
         if (!ctx.message?.text) return;
         const state = getState(ctx);
@@ -107,23 +101,35 @@ const registrationScene = new Scenes.WizardScene(
             },
         });
 
-        // Now begin participant collection
         const participantNum = getState(ctx).participants.length + 1;
         await ctx.reply(t(lang, 'participantHeader', participantNum), { parse_mode: 'Markdown' });
         await ctx.reply(t(lang, 'enterFullName'));
         return ctx.wizard.next(); // → Step 5
     },
 
-    // ─── Step 5 — Participant full name ───────────────────────────────────────
+    // ─── Step 5 — Participant name ────────────────────────────────────────────
     async (ctx) => {
         if (!ctx.message?.text) return;
-        const { lang } = getState(ctx);
-        setState(ctx, { current: { name: ctx.message.text.trim() } });
-        await ctx.reply(t(lang, 'enterAge')); // ← was enterDob
-        return ctx.wizard.next();
+        const { lang, program, current } = getState(ctx);
+        const name = ctx.message.text.trim();
+
+        setState(ctx, { current: { ...current, name } });
+
+        if (program.has_returning_discount) {
+            // Ask new or returning directly — no DB check
+            await ctx.reply(
+                t(lang, 'isNewOrReturning', name),
+                { parse_mode: 'Markdown', ...returningConfirmKeyboard(lang) }
+            );
+            return ctx.wizard.selectStep(10); // → Step 10
+        }
+
+        // Program has no discount — skip straight to age
+        await ctx.reply(t(lang, 'enterAge'));
+        return ctx.wizard.next(); // → Step 6
     },
 
-    // ─── Step 6 — Receive & validate age ─────────────────────────────────────
+    // ─── Step 6 — Age ─────────────────────────────────────────────────────────
     async (ctx) => {
         if (!ctx.message?.text) return;
         const { lang, current } = getState(ctx);
@@ -136,7 +142,7 @@ const registrationScene = new Scenes.WizardScene(
 
         setState(ctx, { current: { ...current, age: parseInt(input) } });
         await ctx.reply(t(lang, 'selectGender'), genderKeyboard(lang));
-        return ctx.wizard.next();
+        return ctx.wizard.next(); // → Step 7
     },
 
     // ─── Step 7 — Gender + capacity check ────────────────────────────────────
@@ -151,28 +157,19 @@ const registrationScene = new Scenes.WizardScene(
 
         await ctx.answerCbQuery();
         const gender = ctx.callbackQuery.data.split('_')[1];
-        const age = current.age
+        const age = current.age; // ← single declaration, no duplicate
         const group = await findCapacityGroup(program.slug, age, gender);
 
-        // New:
         if (!group) {
-            const age = current.age;
             await ctx.reply(t(lang, 'noCapacityGroup'));
             await ctx.reply(t(lang, 'noCapacityGroupHint', age, gender));
             setState(ctx, { current: {} });
 
-            // New — both error blocks end with:
             const count = getState(ctx).participants.length;
-
             if (count === 0) {
-                // No participants registered yet — offer cancel or try another
                 await ctx.reply(t(lang, 'noParticipantsYet'), addParticipantKeyboard(lang));
             } else {
-                // At least one participant is in — offer add another or proceed to payment
-                await ctx.reply(
-                    t(lang, 'addAnotherParticipant', count),
-                    addParticipantKeyboard(lang)
-                );
+                await ctx.reply(t(lang, 'addAnotherParticipant', count), addParticipantKeyboard(lang));
             }
             return ctx.wizard.selectStep(9);
         }
@@ -182,32 +179,23 @@ const registrationScene = new Scenes.WizardScene(
             await ctx.reply(t(lang, 'capacityFullHint'));
             setState(ctx, { current: {} });
 
-            // New — both error blocks end with:
             const count = getState(ctx).participants.length;
-
             if (count === 0) {
-                // No participants registered yet — offer cancel or try another
                 await ctx.reply(t(lang, 'noParticipantsYet'), addParticipantKeyboard(lang));
             } else {
-                // At least one participant is in — offer add another or proceed to payment
-                await ctx.reply(
-                    t(lang, 'addAnotherParticipant', count),
-                    addParticipantKeyboard(lang)
-                );
+                await ctx.reply(t(lang, 'addAnotherParticipant', count), addParticipantKeyboard(lang));
             }
             return ctx.wizard.selectStep(9);
         }
 
-        setState(ctx, {
-            current: { ...current, gender, capacityGroupId: group.id },
-        });
+        setState(ctx, { current: { ...current, gender, capacityGroupId: group.id } });
 
         if (program.needs_school_grade) {
             await ctx.reply(t(lang, 'enterSchoolGrade'));
-            return ctx.wizard.next();
+            return ctx.wizard.next(); // → Step 8
         } else {
             await finaliseParticipant(ctx);
-            return ctx.wizard.selectStep(9);
+            return ctx.wizard.selectStep(9); // → Step 9
         }
     },
 
@@ -217,22 +205,23 @@ const registrationScene = new Scenes.WizardScene(
         const { lang, current } = getState(ctx);
         setState(ctx, { current: { ...current, schoolGrade: ctx.message.text.trim() } });
         await finaliseParticipant(ctx);
-        return ctx.wizard.next();
+        return ctx.wizard.next(); // → Step 9
     },
 
     // ─── Step 9 — Add another or continue to payment ─────────────────────────
     async (ctx) => {
-        const { lang, program, participants } = getState(ctx);
+        const { lang } = getState(ctx);
 
         if (!ctx.callbackQuery) return;
         await ctx.answerCbQuery();
 
         if (ctx.callbackQuery.data === 'participant_add') {
+            const { participants } = getState(ctx);
             const nextNum = participants.length + 1;
             setState(ctx, { current: {} });
             await ctx.reply(t(lang, 'participantHeader', nextNum), { parse_mode: 'Markdown' });
             await ctx.reply(t(lang, 'enterFullName'));
-            return ctx.wizard.selectStep(5);
+            return ctx.wizard.selectStep(5); // → Step 5
         }
 
         if (ctx.callbackQuery.data === 'participant_done') {
@@ -242,15 +231,33 @@ const registrationScene = new Scenes.WizardScene(
                 program: getState(ctx).program,
             };
 
-            ctx.session.reg = null; // clean up registration scratch data
-
+            ctx.session.reg = null;
             await ctx.scene.leave();
-            await ctx.scene.enter('payment'); // hand off to payment scene
+            await ctx.scene.enter('payment');
         }
+    },
+
+    // ─── Step 10 — Confirm returning or new student ───────────────────────────
+    async (ctx) => {
+        const { lang } = getState(ctx);
+
+        if (!ctx.callbackQuery) return;
+        await ctx.answerCbQuery();
+
+        const isReturning = ctx.callbackQuery.data === 'returning_yes';
+        const { current } = getState(ctx);
+
+        setState(ctx, {
+            current: { ...current, confirmedIsNew: !isReturning },
+        });
+
+        await ctx.reply(t(lang, 'enterAge'));
+        return ctx.wizard.selectStep(6); // → Step 6
     }
+
 );
 
-// ─── Scene-level command handlers ─────────────────────────────────────────
+// ─── Scene-level command handlers (outside array, inside module) ──────────────
 registrationScene.command('cancel', async (ctx) => {
     const lang = ctx.session?.lang || 'en';
     ctx.session.reg = null;
@@ -263,28 +270,50 @@ registrationScene.command('start', async (ctx) => {
     ctx.session.reg = null;
     ctx.session.selectedProgram = null;
     await ctx.scene.leave();
-    // Re-trigger the start handler manually
     const { startHandler } = require('../handlers/startHandler');
     return startHandler(ctx);
 });
 
-// ─── Finalise current participant — push to list, show add/continue ──────────
+// Route returning student buttons into the scene's current step
+registrationScene.action('returning_yes', async (ctx) => {
+    await ctx.answerCbQuery();
+    const { lang, current } = getState(ctx);
+    setState(ctx, { current: { ...current, confirmedIsNew: false } });
+    await ctx.reply(t(lang, 'enterAge'));
+    return ctx.wizard.selectStep(6);
+});
+
+registrationScene.action('returning_no', async (ctx) => {
+    await ctx.answerCbQuery();
+    const { lang, current } = getState(ctx);
+    setState(ctx, { current: { ...current, confirmedIsNew: true } });
+    await ctx.reply(t(lang, 'enterAge'));
+    return ctx.wizard.selectStep(6);
+});
+
+// ─── Helper — finalise participant and show add/continue prompt ───────────────
 async function finaliseParticipant(ctx) {
     const state = getState(ctx);
     const { lang, program, current } = state;
+
+    const isNew = current.confirmedIsNew !== undefined
+        ? current.confirmedIsNew
+        : true;
+
+    const { subtotal } = calculateParticipantFee(program, isNew);
 
     const participant = {
         name: current.name,
         age: current.age,
         gender: current.gender,
         capacityGroupId: current.capacityGroupId,
+        isNew,
+        subtotal,
+        ...(program.needs_school_grade && current.schoolGrade
+            ? { schoolGrade: current.schoolGrade }
+            : {}),
     };
 
-    if (program.needs_school_grade && current.schoolGrade) {
-        participant.schoolGrade = current.schoolGrade;
-    }
-
-    // Push to participants array in session
     const updated = [...state.participants, participant];
     setState(ctx, { participants: updated, current: {} });
 
