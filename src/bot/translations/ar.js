@@ -102,7 +102,7 @@ module.exports = {
 
 
     isNewOrReturning: (name) =>
-        +        `هل *${name}* طالب جديد أم عائد؟`,
+        + `هل *${name}* طالب جديد أم عائد؟`,
     btnConfirmReturning: '✅ نعم، طالب عائد',
     btnConfirmNew: '🆕 لا، هذا طالب جديد',
 
@@ -124,4 +124,6 @@ module.exports = {
         `  • ${interval}: *${programFee} ريال*`,
 
     totalAmount: (total) => `\n💵 *المبلغ الإجمالي: ${total} ريال*`,
+
+    someGroupsFull: '⛔ البرامج التالية ممتلئة حالياً:',
 };

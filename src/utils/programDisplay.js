@@ -1,9 +1,9 @@
-const { getCapacityGroups } = require('../db/queries');
+const { getCapacityGroups, getCapacityGroupForFull } = require('../db/queries');
 const { t } = require('../bot/translations');
 const { localise } = require('./localise');
 
 async function buildProgramCapacityText(program, lang) {
-    const groups = await getCapacityGroups(program.slug);
+    const groups = await getCapacityGroupForFull(program.slug);
     if (!groups.length) return null;
 
     // Use localised program name

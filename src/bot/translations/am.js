@@ -102,7 +102,7 @@ module.exports = {
 
 
     isNewOrReturning: (name) =>
-        +        `${name} - ከዚህ በፊት ተሳትፎ ያካል?`,
+        + `${name} - ከዚህ በፊት ተሳትፎ ያካል?`,
     btnConfirmReturning: '✅ አዎ',
     btnConfirmNew: '🆕 አይ፣ አዲስ ተማሪ ነው/ናት',
 
@@ -124,4 +124,6 @@ module.exports = {
         `  • ${interval}: *${programFee} ብር*`,
 
     totalAmount: (total) => `\n💵 *ጠቅላላ: ${total} ብር*`,
+
+    someGroupsFull: '⛔ የሚከተሉት ፕሮግራሞች በአሁኑ ጊዜ ሞልተዋል:',
 };

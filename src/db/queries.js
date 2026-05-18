@@ -40,6 +40,18 @@ async function getCapacityGroups(programSlug) {
     return result.rows;
 }
 
+async function getCapacityGroupForFull(programSlug) {
+    const result = await pool.query(
+        `SELECT * FROM program_capacity_groups
+        WHERE program_slug = $1
+           AND max_students = current_students
+        ORDER BY min_age, gender`,
+        [programSlug]
+    );
+
+    return result.rows;
+}
+
 /**
  * Find the capacity group that matches a participant's program, age, and gender.
  * Gender 'Any' groups accept all genders.
@@ -171,6 +183,40 @@ async function saveRegistration({
     return result.rows[0]; // { id, created_at }
 }
 
+//get full programs...
+async function getCapacityFullPrograms() {
+    const result = await pool.query(
+        `SELECT p.* FROM programs p
+     WHERE p.accepting_registrations = TRUE
+       AND EXISTS (
+         SELECT 1
+         FROM program_capacity_groups g
+         WHERE g.program_slug = p.slug
+           AND g.is_active = FALSE
+           AND g.current_students = g.max_students
+       )
+     ORDER BY p.name`
+    );
+    return result.rows;
+}
+
+
+async function getCompleteFullPrograms() {
+    const result = await pool.query(
+        `SELECT p.* FROM programs p
+     WHERE p.accepting_registrations = TRUE
+       AND NOT EXISTS (
+         SELECT 1
+         FROM program_capacity_groups g
+         WHERE g.program_slug = p.slug
+           AND g.is_active = TRUE
+           AND g.current_students < g.max_students
+       )
+     ORDER BY p.name`
+    );
+    return result.rows;
+}
+
 module.exports = {
     getActivePrograms,
     getProgramBySlug,
@@ -181,5 +227,8 @@ module.exports = {
     getActiveBanks,
     getBankById,
     saveRegistration,
-    updateRegistrationStatus
+    updateRegistrationStatus,
+    getCapacityFullPrograms,
+    getCapacityGroupForFull,
+    getCompleteFullPrograms
 };

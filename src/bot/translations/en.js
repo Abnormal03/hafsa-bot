@@ -136,4 +136,6 @@ module.exports = {
         `  • ${interval}: *${programFee} ETB*`,
 
     totalAmount: (total) => `\n💵 *Total due: ${total} ETB*`,
+
+    someGroupsFull: '⛔ The following programs are currently full:',
 };
