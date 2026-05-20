@@ -145,6 +145,14 @@ async function saveAndConfirm(ctx) {
 
     try {
         // Save registration row
+        // Find birth cert info across participants
+        const birthCertFileId = participants
+            .find(p => p.birthCertificateFileId)?.birthCertificateFileId || null;
+
+        const birthCertStatus = participants.some(p => p.birthCertificateStatus === 'Uploaded')
+            ? 'Uploaded'
+            : 'Not Required';
+
         const registration = await saveRegistration({
             telegramId: String(ctx.from.id),
             language: lang,
@@ -156,6 +164,8 @@ async function saveAndConfirm(ctx) {
             paymentMethod: state.paymentMethod === 'photo' ? 'Receipt Photo' : 'Reference Number',
             paymentReference: state.reference || null,
             paymentReceiptFileId: state.receiptFileId || null,
+            birthCertificateFileId: birthCertFileId,
+            birthCertificateStatus: birthCertStatus,
         });
 
         // Increment capacity for each participant's matched group

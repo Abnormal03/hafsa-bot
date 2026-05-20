@@ -101,8 +101,7 @@ module.exports = {
         `❌ *ምዝገባው አልተሳካም*\n\ምዝገባዎ (መለያ: *${id}*) *አልተቀበለም*።\n\nይህ በክፍያ ምክንያት ሊሆን ይችላል። ለበለጠ መረጃ እባክዎ ያግኙን።`,
 
 
-    isNewOrReturning: (name) =>
-        + `${name} - ከዚህ በፊት ተሳትፎ ያካል?`,
+    isNewOrReturning: (name) => `${name} - ከዚህ በፊት ተሳትፎ ያካል?`,
     btnConfirmReturning: '✅ አዎ',
     btnConfirmNew: '🆕 አይ፣ አዲስ ተማሪ ነው/ናት',
 
@@ -126,4 +125,17 @@ module.exports = {
     totalAmount: (total) => `\n💵 *ጠቅላላ: ${total} ብር*`,
 
     someGroupsFull: '⛔ የሚከተሉት ፕሮግራሞች በአሁኑ ጊዜ ሞልተዋል:',
+
+
+    returningAgeRestriction: (minAge, maxAge) =>
+        `⛔ ለዚህ ቡድን ተመላሽ ተማሪዎች ዕድሜያቸው *${minAge}–${maxAge}* መሆን አለበት።\n` +
+        `ይህ ተሳታፊ ለዚህ ቡድን እንደገና ለመመዝገብ አይበቃም።`,
+
+    birthCertificatePrompt:
+        '📄 *የልደት ሰርተፊኬት ያስፈልጋል*\n\n' +
+        'ይህ የዕድሜ ቡድን ለአዲስ ተማሪዎች የልደት ሰርተፊኬት ይጠይቃል።\n' +
+        'ለመቀጠል እባክዎ የልደት ሰርተፊኬቱን ፎቶ ወይም ስካን ያስገቡ:',
+    birthCertificateInvalid:
+        '❌ እባክዎ የልደት ሰርተፊኬቱን እንደ ፎቶ ወይም ምስል ይላኩ። ሌሎች የፋይል አይነቶች አይቀበሉም:',
+    birthCertificateUploaded: '✅ የልደት ሰርተፊኬት ተቀብሏል።',
 };

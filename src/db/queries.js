@@ -56,7 +56,7 @@ async function getCapacityGroupForFull(programSlug) {
  * Find the capacity group that matches a participant's program, age, and gender.
  * Gender 'Any' groups accept all genders.
  */
-async function findCapacityGroup(programSlug, age, gender) {
+async function findCapacityGroup(programSlug, age, gender, isNew = true) {
     const result = await pool.query(
         `SELECT * FROM program_capacity_groups
      WHERE program_slug = $1
@@ -67,7 +67,30 @@ async function findCapacityGroup(programSlug, age, gender) {
      LIMIT 1`,
         [programSlug, age, gender]
     );
-    return result.rows[0] || null;
+
+    const group = result.rows[0] || null;
+    if (!group) return { group: null, returningAgeError: false };
+
+    // Check returning age restriction
+    if (
+        !isNew &&
+        group.returning_min_age !== null &&
+        group.returning_max_age !== null
+    ) {
+        const withinRange =
+            age >= group.returning_min_age && age <= group.returning_max_age;
+
+        if (!withinRange) {
+            return {
+                group: null,
+                returningAgeError: true,
+                returningMinAge: group.returning_min_age,
+                returningMaxAge: group.returning_max_age,
+            };
+        }
+    }
+
+    return { group, returningAgeError: false };
 }
 
 /**
@@ -147,40 +170,29 @@ async function getBankById(id) {
  * participants and parent_info are stored as JSONB.
  */
 async function saveRegistration({
-    telegramId,
-    language,
-    programSlug,
-    participants,
-    parentInfo,
-    selectedBankId,
-    totalAmount,
-    paymentMethod,
-    paymentReference,
-    paymentReceiptFileId,
-    paymentNotes,
+    telegramId, language, programSlug, participants, parentInfo,
+    selectedBankId, totalAmount, paymentMethod, paymentReference,
+    paymentReceiptFileId, birthCertificateFileId, birthCertificateStatus,
 }) {
     const result = await pool.query(
         `INSERT INTO registrations (
        telegram_id, language, program_slug, participants, parent_info,
        selected_bank_id, total_amount, payment_method, payment_reference,
-       payment_receipt_file_id, payment_notes
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+       payment_receipt_file_id, birth_certificate_file_id, birth_certificate_status
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
      RETURNING id, created_at`,
         [
-            telegramId,
-            language,
-            programSlug,
+            telegramId, language, programSlug,
             JSON.stringify(participants),
             parentInfo ? JSON.stringify(parentInfo) : null,
-            selectedBankId,
-            totalAmount,
-            paymentMethod,
+            selectedBankId, totalAmount, paymentMethod,
             paymentReference || null,
             paymentReceiptFileId || null,
-            paymentNotes || null,
+            birthCertificateFileId || null,
+            birthCertificateStatus || 'Not Required',
         ]
     );
-    return result.rows[0]; // { id, created_at }
+    return result.rows[0];
 }
 
 //get full programs...

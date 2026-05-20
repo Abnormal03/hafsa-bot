@@ -22,6 +22,8 @@ function buildAdminMessage({ registration, program, participants, parentInfo, ba
         const studentType = p.isNew ? '🆕 New' : '🔄 Returning';
         msg += `  ${i + 1}. ${p.name} | Age: ${p.age} | Gender: ${p.gender} | ${studentType}`;
         if (p.schoolGrade) msg += ` | Grade: ${p.schoolGrade}`;
+        if (p.birthCertificateStatus === 'Uploaded') msg += ` | 📄 BC: ✅`;
+        if (p.birthCertificateStatus === 'Pending') msg += ` | 📄 BC: ⚠️ Pending`;
         msg += `\n`;
     });
 
@@ -78,24 +80,33 @@ async function notifyAdmins(ctx, { registration, program, participants, parentIn
     for (const chatId of adminIds) {
         try {
             if (registration.payment_receipt_file_id) {
-                // Send image with caption — keyboard attached to a follow-up message
-                // because Telegram caption length is limited to 1024 chars
                 await ctx.telegram.sendPhoto(chatId, registration.payment_receipt_file_id, {
                     caption: message,
                     parse_mode: 'Markdown',
                 });
-                // Send action buttons as separate message so caption limit doesn't cut it off
                 await ctx.telegram.sendMessage(
                     chatId,
                     `⚡ *Action required for Registration #${registration.id}*`,
-                    { parse_mode: 'Markdown', ...keyboard }
+                    { parse_mode: 'Markdown', ...adminActionKeyboard(registration.id) }
                 );
             } else {
                 await ctx.telegram.sendMessage(chatId, message, {
                     parse_mode: 'Markdown',
-                    ...keyboard,
+                    ...adminActionKeyboard(registration.id),
                 });
             }
+
+            // Send birth certificate images per participant
+            for (const participant of participants) {
+                if (participant.birthCertificateFileId) {
+                    await ctx.telegram.sendPhoto(
+                        chatId,
+                        participant.birthCertificateFileId,
+                        { caption: `📄 Birth Certificate — ${participant.name}` }
+                    );
+                }
+            }
+
         } catch (err) {
             console.error(`Failed to notify admin ${chatId}:`, err.message);
         }

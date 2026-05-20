@@ -138,4 +138,16 @@ module.exports = {
     totalAmount: (total) => `\n💵 *Total due: ${total} ETB*`,
 
     someGroupsFull: '⛔ The following programs are currently full:',
+
+    returningAgeRestriction: (minAge, maxAge) =>
+        `⛔ Returning students for this group must be between *${minAge}–${maxAge}* years old.\n` +
+        `This participant does not qualify for re-enrollment in this group.`,
+
+    birthCertificatePrompt:
+        '📄 *Birth certificate required*\n\n' +
+        'This age group requires a birth certificate for new students.\n' +
+        'Please upload a photo or scan of the birth certificate to continue:',
+    birthCertificateInvalid:
+        '❌ Please send the birth certificate as a photo or image. Other file types are not accepted:',
+    birthCertificateUploaded: '✅ Birth certificate received.',
 };
