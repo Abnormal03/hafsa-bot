@@ -23,6 +23,18 @@ if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
 
 const bot = new Telegraf(process.env.BOT_TOKEN);
 
+async function removeCallbackMessage(ctx) {
+    const message = ctx.callbackQuery?.message;
+    if (!message) return;
+
+    try {
+        await ctx.telegram.deleteMessage(message.chat.id, message.message_id);
+    } catch (err) {
+        // A stale or already-removed message should not block navigation.
+        console.warn('Could not remove previous bot message:', err.message);
+    }
+}
+
 // Stage registers all scenes with the bot
 const stage = new Scenes.Stage([registrationScene, paymentScene]);
 
@@ -45,6 +57,7 @@ bot.action('lang_ar', languageHandler);
 bot.action(/^program_full_(.+)$/, async (ctx) => {
     const lang = ctx.session?.lang || 'en';
     await ctx.answerCbQuery();
+    await removeCallbackMessage(ctx);
     await ctx.reply(t(lang, 'programFull'));
 });
 
@@ -54,6 +67,7 @@ bot.action(/^program_(.+)$/, async (ctx) => {
     const slug = ctx.match[1];
 
     await ctx.answerCbQuery();
+    await removeCallbackMessage(ctx);
 
     const program = await getProgramBySlug(slug);
     if (!program || !program.accepting_registrations) {
@@ -96,6 +110,7 @@ bot.action(/^confirm_(.+)$/, async (ctx) => {
 // User goes back — re-show program list
 bot.action('back_to_programs', async (ctx) => {
     await ctx.answerCbQuery();
+    await removeCallbackMessage(ctx);
     await showProgramList(ctx);
 });
 
